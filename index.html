@@ -30,6 +30,7 @@ nav button{flex:1;border-radius:0;font-size:13px;line-height:1.3;min-height:56px
 #edit{flex:1;min-height:0;display:flex;flex-direction:column}
 #ta{flex:1;min-height:0;width:100%;border:0;outline:0;resize:none;background:var(--bg);padding:14px 16px;font-size:17px;line-height:1.55}
 #bar{flex:none;display:flex;border-top:1px solid var(--line);background:var(--panel);padding:2px 6px}#bar button{flex:1;padding:0;font-weight:600}#bar svg{display:block;margin:auto}#bar mark{background:#ffec99;color:#1d1d1f;border-radius:3px;padding:0 6px}
+#slash{flex:none;max-height:min(44%,264px);overflow-y:auto;border-top:1px solid var(--line);background:var(--panel)}#slash button{display:flex;align-items:center;gap:12px;width:100%;border-radius:0;padding:0 16px;text-align:left}#slash span{flex:none;width:28px;text-align:center;font-weight:600;color:var(--mute)}#slash [aria-selected=true]{background:var(--hover)}
 .row{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);border-radius:0;padding:11px 4px}.row b{display:block;font-weight:500}.row small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--mute);font-size:14px;line-height:1.4;overflow:hidden}
 .mon{font:700 20px/1.4 Kalam,cursive;margin:22px 4px 2px}.mon:first-child{margin-top:4px}
 .inp{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 14px;font-size:17px}
@@ -57,8 +58,9 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
   <div id="clash" role="alert" hidden><p>This note was also changed on the PC. Nothing has been overwritten.</p><div><button class="btn pri" data-c="both">Keep both</button><button class="btn" data-c="pc">Use the PC’s</button><button class="btn" data-c="mine">Use mine</button></div></div>
   <div id="stat" role="status" hidden></div>
   <main id="main"></main>
-  <div id="edit" hidden><textarea id="ta" aria-label="Note text" autocapitalize="sentences" spellcheck="true"></textarea>
-    <div id="bar" role="toolbar" aria-label="Formatting"><button data-f="h" aria-label="Heading">H</button><button data-f="ul" aria-label="List">•</button><button data-f="task" aria-label="Tick box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></button><button data-f="b" aria-label="Bold">B</button><button data-f="hl" aria-label="Highlight"><mark>A</mark></button><button data-f="time" aria-label="Insert the time"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button></div></div>
+  <div id="edit" hidden><textarea id="ta" aria-label="Note text" autocapitalize="sentences" spellcheck="true" placeholder="Write here. Type / for headings, lists and more."></textarea>
+    <div id="slash" role="listbox" aria-label="Insert" hidden></div>
+    <div id="bar" role="toolbar" aria-label="Formatting"><button data-f="slash" aria-label="Insert menu">/</button><button data-f="h" aria-label="Heading">H</button><button data-f="ul" aria-label="List">•</button><button data-f="task" aria-label="Tick box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></button><button data-f="b" aria-label="Bold">B</button><button data-f="hl" aria-label="Highlight"><mark>A</mark></button><button data-f="time" aria-label="Insert the time"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button></div></div>
   <nav id="nav" aria-label="Main">
     <button data-t="today"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13 20h7"/></svg>Today</button>
     <button data-t="diary"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Diary</button>
@@ -326,13 +328,14 @@ document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').clos
 
   // ---- writing ----
   const ta = $('#ta');
+  const TXC = [['#e03131', 'Red'], ['#f08c00', 'Orange'], ['#2f9e44', 'Green'], ['#0c8599', 'Teal'], ['#1971c2', 'Blue'], ['#9c36b5', 'Purple'], ['#c2255c', 'Pink']];
   function startEdit() {
     const d = cur; if (!d) return; editing = true; const [fm, body] = split(d.text); d.fm = fm; ta.value = body;
     $('#main').hidden = $('#nav').hidden = $('#back').hidden = true; $('#edit').hidden = false; $('#act').textContent = 'Done'; $('#act').onclick = () => endEdit();
     ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight;
   }
   function endEdit(leaving) {
-    editing = false; ta.blur(); $('#edit').hidden = true; $('#main').hidden = $('#nav').hidden = false; $('#back').hidden = !hasBack;
+    editing = false; slashClose(); ta.blur(); $('#edit').hidden = true; $('#main').hidden = $('#nav').hidden = false; $('#back').hidden = !hasBack;
     const d = cur; if (d && DOCS.has(d.key)) save(d); if (!leaving) paint();
   }
   ta.addEventListener('input', () => { if (!cur || !editing) return; cur.text = cur.fm + ta.value; change(cur, 900); });
@@ -385,10 +388,41 @@ document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').clos
     if (f === 'time') return put(a, b, '**' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '** ');
     if (f === 'b' || f === 'hl') { const w = f === 'b' ? '**' : '=='; return put(a, b, w + v.slice(a, b) + w, a === b ? a + 2 : b + 4); }
     const s = a ? v.lastIndexOf('\n', a - 1) + 1 : 0; let e = v.indexOf('\n', b); if (e < 0) e = v.length;
-    const want = { h: '## ', ul: '- ', task: '- [ ] ' }[f], rx = /^(#{1,6} |- \[[ xX]\] |[-*+] )/, L = v.slice(s, e).split('\n'), off = L.every(l => (l.match(rx) || [''])[0] === want);
+    const want = { h: '## ', h1: '# ', h2: '## ', h3: '### ', ul: '- ', ol: '1. ', task: '- [ ] ', q: '> ' }[f], rx = /^(#{1,6} |- \[[ xX]\] |[-*+] |\d+[.)] |> )/, L = v.slice(s, e).split('\n'), off = L.every(l => (l.match(rx) || [''])[0] === want);
     const t = L.map(l => (off ? '' : want) + l.replace(rx, '')).join('\n'); put(s, e, t, s + t.length);
   }
-  for (const b of document.querySelectorAll('#bar button')) { b.addEventListener('pointerdown', e => e.preventDefault()); b.onclick = () => fmt(b.dataset.f); }
+  // Slash menu, as on the PC: type / at the start of a line or after a space; keep typing to narrow it down.
+  const line = t => { const a = ta.selectionStart, at = ta.value.lastIndexOf('\n', a - 1) + 1; return put(a, a, (a && ta.value.slice(at, a).trim() ? '\n' : '') + t); };
+  const wrap = (l, r) => { const a = ta.selectionStart; put(a, a, l + r, a + l.length); };
+  const SLASH = [
+    ['Heading 1', 'h1 title big', 'H1', () => fmt('h1')], ['Heading 2', 'h2 subtitle', 'H2', () => fmt('h2')], ['Heading 3', 'h3', 'H3', () => fmt('h3')],
+    ['Bullet list', 'ul list points', '•', () => fmt('ul')], ['Numbered list', 'ol number 1', '1.', () => fmt('ol')], ['Tick box', 'task todo check', '☐', () => fmt('task')],
+    ['Quote', 'quote', '❝', () => fmt('q')], ['Divider', 'hr line rule', '—', () => line('---\n')], ['Code block', 'code pre', '{ }', () => { line('```\n\n```'); const p = ta.selectionStart - 4; ta.setSelectionRange(p, p); }],
+    ['Bold', 'strong b', 'B', () => fmt('b')], ['Highlight', 'mark yellow', 'A', () => fmt('hl')], ['Link', 'url web', '↗', () => wrap('[', '](https://)')],
+    ['Today’s date', 'date today day', '▦', () => put(ta.selectionStart, ta.selectionStart, new Date().toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }))],
+    ['Time now', 'time clock now', '◷', () => put(ta.selectionStart, ta.selectionStart, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))],
+    ...TXC.map(([c, n]) => [n + ' text', 'colour color ' + n.toLowerCase(), '<span style="color:' + c + '">A</span>', () => wrap('<font color="' + c + '">', '</font>')])];
+  const menu = $('#slash'); let sl = null;
+  function slashClose() { sl = null; menu.hidden = true; }
+  function slashCheck() {
+    const a = ta.selectionStart, m = editing && a === ta.selectionEnd && /(?:^|\s)\/([\w’']{0,20})$/.exec(ta.value.slice(Math.max(0, a - 40), a));
+    if (!m || (ta.value.slice(0, a).match(/^\s*```/gm) || []).length % 2) return slashClose();
+    const q = m[1].toLowerCase(), items = SLASH.filter(x => (x[0] + ' ' + x[1]).toLowerCase().split(' ').some(w => w.startsWith(q))); if (!items.length) return slashClose();
+    sl = { start: a - m[1].length - 1, end: a, items, i: 0 }; slashShow(); menu.scrollTop = 0;
+  }
+  function slashShow() { menu.innerHTML = sl.items.map((x, i) => '<button role="option" data-i="' + i + '" aria-selected="' + (i === sl.i) + '"><span>' + x[2] + '</span>' + esc(x[0]) + '</button>').join(''); menu.hidden = false; }
+  function slashRun(i) { if (!sl) return; const it = sl.items[i], { start, end } = sl; slashClose(); put(start, end, ''); it[3](); slashClose(); }
+  menu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) slashRun(+b.dataset.i); });
+  ta.addEventListener('input', slashCheck);
+  document.addEventListener('selectionchange', () => { if (sl && document.activeElement === ta && ta.selectionStart !== sl.end) slashCheck(); });
+  for (const b of document.querySelectorAll('#bar button')) b.onclick = () => { if (b.dataset.f !== 'slash') return fmt(b.dataset.f); if (sl) return slashClose(); const a = ta.selectionStart; put(a, ta.selectionEnd, (a && !/\s/.test(ta.value[a - 1]) ? ' ' : '') + '/'); slashCheck(); };
+  for (const el of [menu, $('#bar')]) el.addEventListener('mousedown', e => e.preventDefault());   // keep the keyboard up
+  ta.addEventListener('keydown', e => {
+    if (!sl || e.isComposing) return; const n = sl.items.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { sl.i = (sl.i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; slashShow(); menu.children[sl.i].scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') slashRun(sl.i); else if (e.key === 'Escape') slashClose(); else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  });
   // Enter carries a list on; Enter on an empty item ends it.
   ta.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.isComposing || e.shiftKey) return;
