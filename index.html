@@ -412,7 +412,12 @@ window.phoneEditor = function (root, o) {
     takeBack(n) { const g = cur().a, t = text(); to(t.slice(0, g - n) + t.slice(g), g - n); }
   };
 };
-(function local() {   // runs in the page: stands in for the PC
+(function () {   // The public iPhone page: stands in for the PC. Put into the page by scripts/phone-tryout.js.
+  // Two stores on this iPhone:
+  //  D   (localStorage)  words written here: days, notes (made here), edits (changes to notes copied from the PC),
+  //                      base (the PC's text an edit started from), sent (fingerprints of what the PC has)
+  //  LIB (IndexedDB)     the last full copy of the diary and vaults from the PC; replaced as a whole by BOX.take
+  // What is written here is only forgotten once the copy from the PC holds it.
   const KEY = 'skysketch-tryout', mem = {};
   window.MEM = { getItem: k => k in mem ? mem[k] : null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }, keys: () => Object.keys(mem) };
   mem.token = 'here';
@@ -420,33 +425,115 @@ window.phoneEditor = function (root, o) {
   let D = null; try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   if (!D || !D.days || !D.notes) D = { days: {}, notes: { 'Welcome.md': '# Welcome to SkySketch\n\nTap *Write* to change this note.\n\n- [x] Open the app\n- [ ] Tick this box\n- [ ] Write something on the Today page\n\n> [!tip] Good to know\n> What you write stays on this phone until you tap **PC** and send it.\n\n```mermaid\nflowchart LR\n  A[Write] --> B[Saved by itself]\n```\n' } };
   // 1.29.1 could put the time on a code block's closing line, which left the block open.
-  for (const k in D.days) D.days[k] = D.days[k].replace(/^```(\d{1,2}:\d\d.*)$/gm, '```\n$1');
+  for (const k in D.days) if (!D.base || !('day:' + k in D.base)) D.days[k] = D.days[k].replace(/^```(\d{1,2}:\d\d.*)$/gm, '```\n$1');
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { throw new Error('This phone is not letting the page save. Copy your text before you close it.'); } window.dispatchEvent(new Event('kept')); };
-  // What has been sent is remembered as a short fingerprint of the text, so a later change counts as not sent.
   const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return s.length + ':' + (a >>> 0).toString(36) + (b >>> 0).toString(36); };
   const W = D.notes['Welcome.md']; if (!D.sent) D.sent = W && W.startsWith('# Welcome to SkySketch') ? { 'note:Welcome': hash(W) } : {};
   if (!D.dev) D.dev = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join('');
-  window.BOX = { dev: D.dev, get pc() { return D.pc; }, set pc(v) { D.pc = v; }, get wait() { return D.wait; }, set wait(v) { D.wait = v; }, keep,
-    unsent: () => [...Object.keys(D.days).sort().reverse().map(d => ({ k: 'day:' + d, day: d, text: D.days[d] })), ...Object.keys(D.notes).map(r => ({ k: 'note:' + stem(r), name: stem(r), text: D.notes[r] }))].filter(x => x.text.replace(/^#.*$/m, '').trim() && D.sent[x.k] !== hash(x.text)).map(x => ({ ...x, preview: plain(x.text) })),
-    sending: b => { D.wait = { id: b.id, sent: Object.fromEntries(b.items.map(x => [x.k, hash(x.text)])) }; keep(); },
-    arrived: id => { if (!D.wait || D.wait.id !== id) return false; Object.assign(D.sent, D.wait.sent); D.wait = null; keep(); return true; } };
+  D.edits = D.edits || {}; D.base = D.base || {};
   const wd = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' });
-  const plain = t => t.replace(/^---\n[\s\S]*?\n---\n?/, '').split('\n').filter(l => !/^#\s+\d{4}-/.test(l) && !/^```/.test(l)).map(l => l.replace(/^\s*(#{1,6}\s+|[-*+] \[[ xX]\] |[-*+] |\d+[.)] |> ?(\[![\w-]+\])?)/, '').replace(/<\/?(font|span|mark|u|b|i)\b[^>]*>/gi, '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*=~`]/g, '').trim()).filter(Boolean).join(' · ').slice(0, 140);
-  const stem = r => r.replace(/\.md$/, '');
+  const plain = t => t.slice(0, 4000).replace(/^---\n[\s\S]*?\n---\n?/, '').split('\n').filter(l => !/^#\s+\d{4}-/.test(l) && !/^```/.test(l) && !/^\s*←.*→\s*$/.test(l)).map(l => l.replace(/^\s*(#{1,6}\s+|[-*+] \[[ xX]\] |[-*+] |\d+[.)] |> ?(\[![\w-]+\])?)/, '').replace(/<\/?(font|span|mark|u|b|i)\b[^>]*>/gi, '').replace(/!?\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*=~`]/g, '').trim()).filter(Boolean).join(' · ').slice(0, 140);
+  const stem = r => r.split('/').pop().replace(/\.md$/i, '');
+
+  // ---- the copy from the PC ----
+  let LIB = null, MAP = new Map(), DAYS = new Map();   // MAP: "Vault/rel" → note; DAYS: day → note
+  const db = () => new Promise((ok, no) => { const r = indexedDB.open('skysketch', 1); r.onupgradeneeded = () => r.result.createObjectStore('copy'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const run = async (mode, f) => { const d = await db(); try { return await new Promise((ok, no) => { const t = d.transaction('copy', mode), r = f(t.objectStore('copy')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); } finally { d.close(); } };
+  function use(L) {
+    LIB = L; MAP = new Map(); DAYS = new Map(); if (!L) return; const dd = L.diary;
+    for (const [v, rel, when, t] of L.notes) {
+      const n = { v, rel, when, t, key: L.vaults[v] + '/' + rel }; MAP.set(n.key, n);
+      const m = dd && dd.v === v && rel.startsWith(dd.rel ? dd.rel + '/' : '') && /(?:^|\/)(\d{4})\/(\d{2})\/(\1-\2-\d{2})\.md$/.exec(rel); if (m) { n.day = m[3]; DAYS.set(m[3], n); }
+    }
+  }
+  const LOADED = run('readonly', s => s.get('now')).then(use, () => { });
+  const textOf = n => n.day ? (n.day in D.days ? D.days[n.day] : n.t) : n.key in D.edits ? D.edits[n.key] : n.t;
+  // Keep a change to something that is also in the copy; going back to the PC's text is no change.
+  function put(box, name, k, text, n) {
+    if (n && text === n.t) { delete box[name]; delete D.base[k]; delete D.sent[k]; }
+    else { if (n && !(name in box)) D.base[k] = n.t; box[name] = text; }
+    keep(); return { v: 'x' };
+  }
+  const bodyOf = t => t.replace(/^---\n[\s\S]*?\n---\n*/, ''), wordsOf = t => bodyOf(t).split('\n').filter(l => l.trim() && !/^# /.test(l)).map(l => l.trim());
+  const holds = (big, small) => { const s = new Set(big.split('\n').map(l => l.trim())); return wordsOf(small).every(l => s.has(l)); };
+  const written = () => [
+    ...Object.keys(D.days).sort().reverse().map(d => ({ k: 'day:' + d, day: d, title: d, text: D.days[d], drop: () => { delete D.days[d]; } })),
+    ...Object.keys(D.edits).map(r => ({ k: 'lib:' + r, vault: r.slice(0, r.indexOf('/')), rel: r.slice(r.indexOf('/') + 1), name: stem(r), text: D.edits[r], drop: () => { delete D.edits[r]; } })),
+    ...Object.keys(D.notes).map(r => ({ k: 'note:' + stem(r), name: stem(r), text: D.notes[r], drop: () => { delete D.notes[r]; } }))];
+  const inCopy = x => x.day ? DAYS.get(x.day) : x.vault ? MAP.get(x.vault + '/' + x.rel) : MAP.get(LIB.vaults[LIB.diary ? LIB.diary.v : 0] + '/From iPhone/' + x.name + '.md');
+  window.BOX = {
+    dev: D.dev, keep, loaded: LOADED, get pc() { return D.pc; }, set pc(v) { D.pc = v; }, get wait() { return D.wait; }, set wait(v) { D.wait = v; },
+    get copy() { return LIB && { when: LIB.when, days: DAYS.size, notes: MAP.size - DAYS.size }; },
+    unsent: () => written().filter(x => x.text.replace(/^#.*$/m, '').trim() && D.sent[x.k] !== hash(x.text)).map(x => ({ ...x, preview: plain(x.text) })),
+    // For the PC: the text an edit started from (as a fingerprint) and the lines that are new, in case the PC's changed too.
+    async item(x) {
+      const o = { k: x.k, day: x.day, vault: x.vault, rel: x.rel, name: x.name, text: x.text }, b = D.base[x.k]; if (b === undefined) return o;
+      const old = new Set(b.split('\n').map(l => l.trim())), h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(b)));
+      o.base = b === '' ? '' : Array.from(h, c => c.toString(16).padStart(2, '0')).join('').slice(0, 24); o.add = bodyOf(x.text).split('\n').filter(l => !l.trim() || !old.has(l.trim())).join('\n').trim(); return o;
+    },
+    sending: b => { D.wait = { id: b.id, sent: Object.fromEntries(b.items.map(x => [x.k, hash(x.text)])) }; keep(); },
+    arrived: id => { if (!D.wait || D.wait.id !== id) return false; Object.assign(D.sent, D.wait.sent); D.wait = null; keep(); return true; },
+    async take(L) {   // a fresh copy from the PC
+      await LOADED; if (!L || !Array.isArray(L.notes) || !Array.isArray(L.vaults)) throw new Error('That file is not a copy from SkySketch.');
+      if (LIB && L.when < LIB.when) throw new Error('That copy is older than the one you have.');
+      await run('readwrite', s => s.put(L, 'now')); use(L); if (D.wait && D.wait.id === L.id) { Object.assign(D.sent, D.wait.sent); D.wait = null; }
+      for (const x of written()) {
+        if (D.sent[x.k] !== hash(x.text) || (x.k === 'note:Welcome' && !inCopy(x))) continue;
+        const n = inCopy(x); if (L.done.includes(x.k) || (n && holds(n.t, x.text))) { x.drop(); delete D.base[x.k]; }
+        delete D.sent[x.k];   // not in the copy after all: it counts as not sent again
+      }
+      keep();
+    },
+    async forget() { await run('readwrite', s => s.delete('now')); use(null); window.dispatchEvent(new Event('kept')); }
+  };
+
+  const mine = () => Object.keys(D.notes).reverse();
+  const bad = n => !n || n.length > 100 || /[\\/:*?"<>|#^[\]\x00-\x1f]/.test(n) || n.startsWith('.');
   const API = {
-    home: () => ({ vaults: [{ id: 0, name: 'My notes' }], diary: Object.keys(D.days).sort().reverse().map(day => ({ day, preview: plain(D.days[day]) })) }),
-    dir: () => ({ name: 'My notes', folders: [], notes: Object.keys(D.notes).reverse().map(r => ({ name: stem(r), rel: r, preview: plain(D.notes[r]) })) }),
-    note: b => { if (!(b.rel in D.notes)) throw new Error('That note is no longer there.'); return { text: D.notes[b.rel], v: 'x', rel: b.rel }; },
-    save: b => { D.notes[b.rel] = b.text; keep(); return { v: 'x' }; },
-    create: b => { const r = b.name.trim() + '.md'; if (r in D.notes) throw new Error('There is already a note called “' + b.name + '”.'); D.notes[r] = '# ' + b.name.trim() + '\n\n'; keep(); return { id: 0, rel: r }; },
-    day: b => b.day in D.days ? { text: D.days[b.day], v: 'x' } : { text: '# ' + b.day + ' (' + wd(b.day) + ')\n\n', v: null },
-    saveDay: b => { D.days[b.day] = b.text; keep(); return { v: 'x' }; },
-    search: b => { const q = b.q.toLowerCase(), cut = t => { const i = Math.max(0, t.toLowerCase().indexOf(q) - 40); return t.slice(i, i + 130).replace(/\s+/g, ' '); };
-      return { hits: [...Object.entries(D.days).filter(e => e[1].toLowerCase().includes(q)).map(e => ({ day: e[0], vault: 'Diary', snippet: cut(e[1]) })), ...Object.entries(D.notes).filter(e => (e[0] + e[1]).toLowerCase().includes(q)).map(e => ({ name: stem(e[0]), id: 0, rel: e[0], vault: 'My notes', snippet: cut(e[1]) }))] }; },
-    find: b => { const r = Object.keys(D.notes).find(k => stem(k).toLowerCase() === b.name.split(/[#|]/)[0].trim().toLowerCase()); return { hit: r ? { id: 0, rel: r } : null }; },
+    home: () => {
+      const days = [...new Set([...Object.keys(D.days), ...DAYS.keys()])].sort().reverse();
+      return { vaults: [{ id: 0, name: LIB ? 'Written on this iPhone' : 'My notes' }, ...(LIB ? LIB.vaults.map((name, i) => ({ id: i + 1, name })) : [])], diary: days.map(day => ({ day, preview: plain(day in D.days ? D.days[day] : DAYS.get(day).t) })) };
+    },
+    dir: b => {
+      if (!b.id) return { name: LIB ? 'Written on this iPhone' : 'My notes', folders: [], notes: mine().map(r => ({ name: stem(r), rel: r, preview: plain(D.notes[r]) })) };
+      const name = LIB && LIB.vaults[b.id - 1], pre = b.rel ? b.rel + '/' : '', fold = new Set(), notes = []; if (!name) throw new Error('That vault is not in the copy on this iPhone.');
+      const add = (rel, t, when) => { if (!rel.startsWith(pre)) return; const r = rel.slice(pre.length), i = r.indexOf('/'); if (i > 0) fold.add(r.slice(0, i)); else notes.push({ name: stem(rel), rel, preview: plain(t), when }); };
+      for (const n of MAP.values()) if (n.v === b.id - 1) add(n.rel, textOf(n), n.when);
+      for (const k in D.edits) if (k.startsWith(name + '/') && !MAP.has(k)) add(k.slice(name.length + 1), D.edits[k], Infinity);
+      return { name, folders: [...fold].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })).map(f => ({ name: f, rel: pre + f })), notes: notes.sort((x, y) => y.when === x.when ? 0 : y.when - x.when) };
+    },
+    note: b => {
+      if (!b.id) { if (!(b.rel in D.notes)) throw new Error('That note is no longer here. If you sent it to your PC, look in the folder From iPhone.'); return { text: D.notes[b.rel], v: 'x', rel: b.rel }; }
+      const k = LIB && LIB.vaults[b.id - 1] + '/' + b.rel, n = MAP.get(k); if (!n && !(k in D.edits)) throw new Error('That note is not in the copy on this iPhone.'); return { text: n ? textOf(n) : D.edits[k], v: 'x', rel: b.rel };
+    },
+    save: b => {
+      if (!b.id) { D.notes[b.rel] = b.text; keep(); return { v: 'x' }; }
+      const k = LIB.vaults[b.id - 1] + '/' + b.rel, n = MAP.get(k); return n && n.day ? put(D.days, n.day, 'day:' + n.day, b.text, n) : put(D.edits, k, 'lib:' + k, b.text, n);
+    },
+    create: b => {
+      const n = b.name.trim(); if (bad(n)) throw new Error('A note name cannot contain \\ / : * ? " < > | # ^ [ ]'); const text = '# ' + n + '\n\n', dup = new Error('There is already a note called “' + n + '”.');
+      if (!b.id) { const r = n + '.md'; if (r in D.notes) throw dup; D.notes[r] = text; keep(); return { id: 0, rel: r }; }
+      const rel = (b.rel ? b.rel + '/' : '') + n + '.md', k = LIB.vaults[b.id - 1] + '/' + rel, l = k.toLowerCase(); if ([...MAP.keys(), ...Object.keys(D.edits)].some(x => x.toLowerCase() === l)) throw dup;
+      D.edits[k] = text; D.base['lib:' + k] = ''; keep(); return { id: b.id, rel };
+    },
+    day: b => b.day in D.days ? { text: D.days[b.day], v: 'x' } : DAYS.has(b.day) ? { text: DAYS.get(b.day).t, v: 'x' } : { text: '# ' + b.day + ' (' + wd(b.day) + ')\n\n', v: null },
+    saveDay: b => put(D.days, b.day, 'day:' + b.day, b.text, DAYS.get(b.day)),
+    search: b => {
+      const q = b.q.toLowerCase(), hits = [], look = (name, t, o) => { const i = t.toLowerCase().indexOf(q), inName = name.toLowerCase().includes(q); if (i < 0 && !inName) return; const a = Math.max(0, i - 40); hits.push({ ...o, name, first: inName ? 1 : 0, snippet: t.slice(a, a + 130).replace(/\s+/g, ' ') }); };
+      for (const d in D.days) if (!DAYS.has(d)) look(d, D.days[d], { day: d, vault: 'Diary', when: Infinity });
+      for (const r in D.notes) look(stem(r), D.notes[r], { id: 0, rel: r, vault: 'This iPhone', when: Infinity });
+      for (const k in D.edits) if (!MAP.has(k)) { const v = k.slice(0, k.indexOf('/')); look(stem(k), D.edits[k], { id: LIB ? LIB.vaults.indexOf(v) + 1 : 0, rel: k.slice(v.length + 1), vault: v, when: Infinity }); }
+      for (const n of MAP.values()) look(stem(n.rel), textOf(n), { id: n.v + 1, rel: n.rel, day: n.day, vault: n.day ? 'Diary' : LIB.vaults[n.v], when: n.when });
+      return { hits: hits.sort((a, c) => c.first - a.first || (c.when === a.when ? 0 : c.when - a.when)).slice(0, 60) };
+    },
+    find: b => {
+      const w = b.name.split(/[#|]/)[0].trim().replace(/\.md$/i, '').toLowerCase(), base = w.split('/').pop(), r = Object.keys(D.notes).find(k => stem(k).toLowerCase() === base); if (!base) return { hit: null };
+      const l = [...MAP.values()].filter(n => stem(n.rel).toLowerCase() === base && (!w.includes('/') || n.rel.toLowerCase().endsWith(w + '.md'))).sort((x, y) => (y.v + 1 === b.id) - (x.v + 1 === b.id));
+      return { hit: l[0] ? { id: l[0].v + 1, rel: l[0].rel, day: l[0].day } : r ? { id: 0, rel: r } : null };
+    },
     image: () => ({ src: null })
   };
-  window.LOCAL = async (op, b) => API[op](b || {});
+  window.LOCAL = async (op, b) => { await LOADED; return API[op](b || {}); };
   window.ASK = q => new Promise(ok => { const d = document.querySelector('#ask'), i = d.querySelector('input'); d.querySelector('label').firstChild.textContent = q; i.value = ''; d.returnValue = ''; d.querySelector('form').onsubmit = () => ok(i.value); d.onclose = () => ok(''); d.showModal(); });
 })();
 document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').close('');
@@ -514,7 +601,7 @@ document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').clos
   async function showFolder(s, M, alive) {
     if (s.id === undefined) {
       frame('Notes', 'notes'); const h = await api('home'); if (!alive()) return;
-      M.replaceChildren(); drafts(M); for (const v of h.vaults) M.append(row(v.name, 'Obsidian vault', () => go({ t: 'notes', id: v.id, rel: '' }))); return;
+      M.replaceChildren(); drafts(M); for (const v of h.vaults) M.append(row(v.name, v.id ? 'Obsidian vault' : '', () => go({ t: 'notes', id: v.id, rel: '' }))); return;
     }
     frame(s.rel ? s.rel.split('/').pop() : 'Notes', 'notes', true); const d = await api('dir', { id: s.id, rel: s.rel }); if (!alive()) return;
     M.replaceChildren(); if (!s.rel) $('#title').textContent = d.name;
@@ -594,7 +681,7 @@ document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').clos
   async function pics(v, d) {
     for (const im of v.querySelectorAll('img[data-pic]')) {
       if (!im.isConnected) return;
-      try { const r = await api('image', { id: d.nid, rel: d.nrel, name: im.dataset.pic }); if (r.src) im.src = r.src; else im.replaceWith('Picture not found: ' + im.dataset.pic); }
+      try { const r = await api('image', { id: d.nid, rel: d.nrel, name: im.dataset.pic }); if (r.src) im.src = r.src; else im.replaceWith('Picture on your PC: ' + im.dataset.pic); }
       catch (x) { im.replaceWith('Picture not loaded: ' + im.dataset.pic); }
     }
   }
@@ -709,18 +796,23 @@ document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').clos
   const vp = window.visualViewport;
   if (vp) { const fit = () => { document.documentElement.style.setProperty('--h', vp.height + 'px'); $('#app').style.transform = vp.offsetTop ? 'translateY(' + vp.offsetTop + 'px)' : ''; if (editing && document.activeElement === ta) ed.reveal(); }; vp.addEventListener('resize', fit); vp.addEventListener('scroll', fit); fit(); }
 
-  // ---- Writing away from home (1.31.0): the "PC" tab of the public copy. Not used by the page the PC serves. ----
-  // scripts/phone-tryout.js puts this inside phone.js. BOX (from the same script) keeps the writing in this iPhone.
-  // An https page may not fetch a plain-http address, so sending is a normal link to http://<PC>/send#<data>; the
+  // ---- Writing away from home (1.31.0), with everything from the PC (1.32.0): the "PC" tab of the public copy. ----
+  // scripts/phone-tryout.js puts this inside phone.js; BOX is box.js. Not used by the page the PC serves.
+  // An https page may not fetch a plain-http address, so syncing is a normal link to http://<PC>/send#<data>; the
   // data is compressed and encrypted with the link code (AES-GCM), and browsers never put the part after # in a
-  // web request: the PC's own page picks it up (received.js → /api/receive in phone.js).
+  // web request: the PC's own page picks it up (received.js → /api/receive in phone.js). The PC answers with a full
+  // copy, locked the same way: it comes back as a message from that page, or (Home Screen icon) as a file to open.
   const LINKRE = /((?:\d{1,3}\.){3}\d{1,3}(?::\d{2,5})?)\s*([2-9A-HJ-NP-Z]{4}(?:-?[2-9A-HJ-NP-Z]{4}){3})/i, BATCH = 60000;
   const homeAddr = h => /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const keyFor = async (code, use) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('skysketch-link:' + code)), 'AES-GCM', false, [use]);
   async function pack(o, code) {
-    const raw = new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw')), z = await new Response(raw).arrayBuffer();
-    const k = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('skysketch-link:' + code)), 'AES-GCM', false, ['encrypt']);
-    const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, z)), all = new Uint8Array(12 + c.length); all.set(iv); all.set(c, 12); return b64(all);
+    const z = await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+    const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFor(code, 'encrypt'), z)), all = new Uint8Array(12 + c.length); all.set(iv); all.set(c, 12); return b64(all);
+  }
+  async function unpack(buf, code) {
+    let z; try { z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(buf, 0, 12) }, await keyFor(code, 'decrypt'), new Uint8Array(buf, 12)); } catch (e) { throw new Error('This is not a copy for this iPhone. Use the newest file from your PC, or link again.'); }
+    return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
   }
   function setLink(t) {
     const m = LINKRE.exec(t || ''); if (!m || !homeAddr(m[1])) { stat('That is not a link code from SkySketch on your PC.', true); return false; }
@@ -732,56 +824,66 @@ document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').clos
   const button = (t, f, main) => { const b = document.createElement('button'); b.className = 'btn' + (main ? ' pri' : ''); b.textContent = t; b.onclick = f; return b; };
   const acts = (...l) => { const d = document.createElement('div'); d.className = 'acts'; d.append(...l); return d; };
   const alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+  const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), clock = t => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   async function askLink() { const t = await ASK('Link code from your PC'); if (t.trim() && setLink(t)) { await show({ t: 'pc' }); stat('Linked to your PC.'); } }
+  async function takeCopy(buf, onlyThis) {
+    stat('Opening the copy from your PC…');
+    try { const L = await unpack(buf, BOX.pc.code); if (onlyThis && !(BOX.wait && BOX.wait.id === L.id)) return; while (editing || DOCS.size) { stat('The copy from your PC opens when you tap Done.'); await new Promise(r => setTimeout(r, 500)); }   // never swap the text under someone writing
+      await BOX.take(L); const c = BOX.copy; await show(HIST.state || { t: 'today' }); stat('Your PC’s copy is here: ' + many(c.days, 'diary page') + ' and ' + many(c.notes, 'note') + '.'); }
+    catch (e) { stat(e && e.name === 'QuotaExceededError' ? 'There is not enough room on this iPhone for the copy.' : e.message || 'The copy could not be opened.', true); }
+  }
+  window.addEventListener('message', e => { if (BOX.pc && BOX.wait && e.origin === 'http://' + BOX.pc.host && e.data && e.data.skycopy instanceof ArrayBuffer) takeCopy(e.data.skycopy, true); });
+  const filer = document.createElement('input'); filer.type = 'file'; filer.hidden = true; filer.id = 'copyfile'; document.body.append(filer);
+  filer.onchange = async () => { const f = filer.files[0]; filer.value = ''; if (f) takeCopy(await f.arrayBuffer()); };
+  const openFile = main => button('Open the saved copy', () => filer.click(), main);
   async function showPc(M, alive) {
-    frame('Send to my PC', 'pc'); M.replaceChildren(); const left = BOX.unsent(), pc = BOX.pc;
+    frame('My PC', 'pc'); await BOX.loaded; if (!alive()) return; M.replaceChildren(); const left = BOX.unsent(), pc = BOX.pc, c = BOX.copy;
     if (!pc) {
       const ol = document.createElement('ol'); ol.className = 'steps';
       for (const t of ['On the PC, open SkySketch → ☰ → iPhone app… and turn it on.', 'Click “Write away from home”. A square code appears.', 'Scan it with the iPhone’s Camera and open the link.', ...(alone ? ['Tap Copy link code there, then come back here and tap Paste link code.'] : [])]) { const li = document.createElement('li'); li.textContent = t; ol.append(li); }
-      M.append(para('Write anywhere, even with no internet. At home, send it to SkySketch on your PC, where it joins your diary and Obsidian notes.'), head('Link this iPhone once'), ol, acts(button('Paste link code', askLink, true))); return;
+      M.append(para('Get all your diary pages and notes on this iPhone, to read and write anywhere, even with no internet. What you write goes to your PC the next time you sync at home.'), head('Link this iPhone once'), ol, acts(button('Paste link code', askLink, true))); return;
     }
     if (BOX.wait) {
-      M.append(head('Did your PC say “Added”?'), para('Nothing is lost either way. Sending again never makes a second copy.'),
-        acts(button('Yes, it did', () => { BOX.arrived(BOX.wait.id); show({ t: 'pc' }); }, true), button('No', () => { BOX.wait = null; BOX.keep(); show({ t: 'pc' }); }))); return;
+      M.append(head('Waiting for your PC'), para(alone ? 'On the page your PC showed, tap Save the copy, then close that page and open the saved copy here.' : 'The copy comes by itself when your PC’s page says “Done”. If it doesn’t, tap Save the copy there and open it here.'),
+        acts(openFile(alone), button('Start again', () => { BOX.wait = null; BOX.keep(); show({ t: 'pc' }); }))); return;
     }
-    if (!left.length) M.append(para('Everything you wrote is on your PC.'));
-    else {
-      M.append(head('Not on your PC yet')); const off = new Set(), link = document.createElement('a'), info = para(''); link.className = 'btn pri'; let n = 0, batch = null;
-      const ready = async () => {
-        const me = ++n, on = left.filter(x => !off.has(x.k)), now = []; let size = 0; link.removeAttribute('href'); link.setAttribute('aria-disabled', 'true'); batch = null;
-        for (const x of on) { const s = new Blob([x.text]).size; if (now.length && size + s > BATCH) break; size += s; now.push(x); }
-        link.textContent = 'Send ' + (now.length === 1 ? '1 page' : now.length + ' pages') + ' to my PC';
-        info.textContent = !on.length ? 'Tick what you want to send.' : now.length < on.length ? 'This is a lot of writing, so it goes in parts. Send the rest afterwards.' : 'Be on your home Wi-Fi, with SkySketch open on the PC.';
-        if (!now.length) return; const b = { id: b64(crypto.getRandomValues(new Uint8Array(12))), items: now };
-        try {
-          const d = await pack({ dev: BOX.dev, id: b.id, back: location.origin + location.pathname, items: now.map(x => ({ k: x.k, day: x.day, name: x.name, text: x.text })) }, pc.code); if (me !== n || !alive()) return;
-          batch = b; link.href = 'http://' + pc.host + '/send#' + d; link.removeAttribute('aria-disabled');
-        } catch (e) { info.textContent = 'This iPhone needs iOS 16.4 or newer to send.'; }
-      };
-      for (const x of left) {
-        const l = document.createElement('label'), c = document.createElement('input'), t = document.createElement('span'); l.className = 'pickrow'; c.type = 'checkbox'; c.checked = true;
-        c.onchange = () => { if (c.checked) off.delete(x.k); else off.add(x.k); ready(); };
-        t.innerHTML = '<b>' + esc(x.day ? long(x.day) : x.name) + '</b><small>' + esc(x.preview) + '</small>'; l.append(c, t); M.append(l);
-      }
-      link.onclick = e => { if (batch) BOX.sending(batch); else e.preventDefault(); };
-      M.append(acts(link), info); ready();
+    M.append(para(c ? many(c.days, 'diary page') + ' and ' + many(c.notes, 'note') + ' from your PC, copied ' + clock(c.when) + '.' : 'Your PC’s diary and notes are not on this iPhone yet. Sync once at home to get them all.'));
+    const off = new Set(), link = document.createElement('a'), info = para(''); link.className = 'btn pri'; link.target = '_blank'; link.rel = 'opener'; let n = 0, batch = null;
+    const ready = async () => {
+      const me = ++n, on = left.filter(x => !off.has(x.k)), now = []; let size = 0; link.removeAttribute('href'); link.setAttribute('aria-disabled', 'true'); batch = null;
+      for (const x of on) { const s = new Blob([x.text]).size; if (now.length && size + s > BATCH) break; size += s; now.push(x); }
+      link.textContent = now.length ? 'Sync with my PC (' + now.length + ' to send)' : 'Sync with my PC';
+      info.textContent = now.length < on.length ? 'This is a lot of writing, so it goes in parts. Sync again for the rest.' : 'Be on your home Wi-Fi, with SkySketch open on the PC.';
+      const b = { id: b64(crypto.getRandomValues(new Uint8Array(12))), items: now };
+      try {
+        const d = await pack({ dev: BOX.dev, id: b.id, copy: true, back: alone ? '' : location.origin + location.pathname, items: await Promise.all(now.map(BOX.item)) }, pc.code); if (me !== n || !alive()) return;
+        batch = b; link.href = 'http://' + pc.host + '/send#' + d; link.removeAttribute('aria-disabled');
+      } catch (e) { info.textContent = 'This iPhone needs iOS 16.4 or newer to sync.'; }
+    };
+    if (left.length) M.append(head('Not on your PC yet'));
+    for (const x of left) {
+      const l = document.createElement('label'), c = document.createElement('input'), t = document.createElement('span'); l.className = 'pickrow'; c.type = 'checkbox'; c.checked = true;
+      c.onchange = () => { if (c.checked) off.delete(x.k); else off.add(x.k); ready(); };
+      t.innerHTML = '<b>' + esc(x.day ? long(x.day) : x.name) + '</b><small>' + esc(x.preview) + '</small>'; l.append(c, t); M.append(l);
     }
+    link.onclick = e => { if (!batch) return e.preventDefault(); BOX.sending(batch); setTimeout(() => { if (BOX.wait) show({ t: 'pc' }); }, 300); };
+    M.append(acts(link), info); ready();
     M.append(head('Linked PC'), para(pc.host.replace(/:8787$/, '')));
     const copy = button('Copy link code', async () => { try { await navigator.clipboard.writeText(pc.host + ' ' + pc.code); stat('Copied. Open SkySketch from your Home Screen, tap PC, then Paste link code.'); } catch (e) { stat(pc.host + ' ' + pc.code); } });
-    if (!alone) M.append(para('Do you open SkySketch from a Home Screen icon? It keeps its own writing, so link it too: copy the code, open the icon, tap PC, then Paste link code.'));
-    M.append(acts(...(alone ? [] : [copy]), button('Use another code', askLink)));
+    if (!alone) M.append(para('Do you open SkySketch from a Home Screen icon? It keeps its own pages, so link it too: copy the code, open the icon, tap PC, then Paste link code.'));
+    M.append(acts(...(alone ? [] : [copy]), button('Use another code', askLink), openFile(), ...(c ? [button('Remove the copy from this iPhone', async () => { if (!confirm('Remove your PC’s pages from this iPhone? They stay on the PC. What you wrote here and have not sent stays here.')) return; await BOX.forget(); show({ t: 'pc' }); })] : [])));
   }
-  const tryBar = $('#try'), bar = () => { const n = BOX.unsent().length; tryBar.textContent = n ? (n === 1 ? '1 page is' : n + ' pages are') + ' only on this iPhone. Tap to send' : 'Kept on this iPhone until you send it to your PC.'; };
-  tryBar.onclick = () => go({ t: 'pc' }); window.addEventListener('kept', bar); bar();
-  async function arrive() {   // #link=… from the code on the PC, #sent=… coming back after sending
+  const tryBar = $('#try'), bar = () => { const n = BOX.unsent().length, c = BOX.copy; tryBar.textContent = n ? (n === 1 ? '1 page is' : n + ' pages are') + ' only on this iPhone. Tap to send' : c ? 'Same as your PC on ' + clock(c.when) : 'Tap to get your PC’s diary and notes'; };
+  tryBar.onclick = () => go({ t: 'pc' }); window.addEventListener('kept', bar); bar(); BOX.loaded.then(bar);
+  async function arrive() {   // #link=… from the code on the PC, #sent=… coming back after syncing
     const h = location.hash; let m; if (!h) return; window['history'].replaceState(null, '', location.pathname);
     if ((m = /^#link=(.+)$/.exec(h))) {
       let t = ''; try { t = decodeURIComponent(m[1]); } catch (e) { }
       HIST.pushState({ t: 'pc' }); await show({ t: 'pc' }); if (setLink(t)) { await show({ t: 'pc' }); stat('Linked to your PC.'); }
-    } else if ((m = /^#sent=([\w-]+)$/.exec(h))) { const ok = BOX.arrived(m[1]); HIST.pushState({ t: 'pc' }); await show({ t: 'pc' }); if (ok) stat('Your PC has it.'); }
+    } else if ((m = /^#sent=([\w-]+)$/.exec(h))) { const ok = BOX.arrived(m[1]); HIST.pushState({ t: 'pc' }); await show({ t: 'pc' }); if (ok) stat('Your PC has your writing.'); }
   }
   window.addEventListener('hashchange', arrive); setTimeout(arrive, 0);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && BOX.wait && !editing) go({ t: 'pc' }); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && BOX.wait && !editing && (HIST.state || {}).t !== 'pc') go({ t: 'pc' }); });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 
