@@ -28,7 +28,17 @@ main{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 28px;overflow-wrap:an
 nav{flex:none;display:flex;border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border-radius:0;font-size:13px;line-height:1.3;min-height:56px;color:var(--mute);padding:4px}nav button[aria-current=page]{color:var(--acc);font-weight:600}nav svg{display:block;margin:0 auto 2px}
 #edit{flex:1;min-height:0;display:flex;flex-direction:column}
-#ta{flex:1;min-height:0;width:100%;border:0;outline:0;resize:none;background:var(--bg);padding:14px 16px;font-size:17px;line-height:1.55}
+#ta{flex:1;min-height:0;overflow-y:auto;outline:0;padding:14px 16px 40px;font-size:17px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;caret-color:var(--acc)}
+#ta.blank .ln::before{content:'Write here. Type / for headings, lists and more.';color:var(--mute);position:absolute;pointer-events:none}
+#ta .mk,#ta .f0,#ta .f1{display:none}#ta .ln{min-height:1.55em;position:relative}
+#ta .h{font-weight:600;line-height:1.3;margin:.3em 0 .15em}#ta .h1{font-size:26px}#ta .h2{font-size:22px}#ta .h3{font-size:19px}
+#ta .ul,#ta .ol,#ta .task{padding-left:30px}#ta .ul::before,#ta .ol::before,#ta .task::before{position:absolute;left:4px;color:var(--mute)}#ta .ul::before{content:'•'}#ta .ol::before{content:attr(data-d)}
+#ta .task::before{content:'';left:0;top:3px;width:20px;height:20px;border:2px solid var(--mute);border-radius:6px;cursor:pointer}#ta .done{color:var(--mute);text-decoration:line-through}#ta .done::before{content:'✓';background:#c0430c;border-color:#c0430c;color:#fff;font:700 14px/16px sans-serif;text-align:center}
+#ta .q,#ta .co{border:0;border-left:3px solid var(--acc);border-radius:0;background:none;margin:0;padding:0 0 0 12px;color:var(--mute)}#ta .co{font-weight:600;color:var(--ink)}#ta .co::before{content:attr(data-d) ' ';color:var(--acc)}
+#ta .hr::after{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+#ta .c{background:var(--hover);padding:0 12px;font:14px/1.6 ui-monospace,Menlo,monospace}#ta code{background:var(--hover);border-radius:4px;padding:1px 4px;font:.88em ui-monospace,Menlo,monospace}
+#ta mark{background:light-dark(#ffec99,#6b5a00);color:inherit;border-radius:3px;padding:0 2px}#ta u{color:var(--acc);text-underline-offset:3px}
+#bar [aria-pressed=true]{background:var(--hover);color:var(--acc)}#bar u{text-decoration:none;border-bottom:4px solid #2f9e44;padding:0 3px;line-height:1}
 #bar{flex:none;display:flex;border-top:1px solid var(--line);background:var(--panel);padding:2px 6px}#bar button{flex:1;padding:0;font-weight:600}#bar svg{display:block;margin:auto}#bar mark{background:#ffec99;color:#1d1d1f;border-radius:3px;padding:0 6px}
 #slash{flex:none;max-height:min(44%,264px);overflow-y:auto;border-top:1px solid var(--line);background:var(--panel)}#slash button{display:flex;align-items:center;gap:12px;width:100%;border-radius:0;padding:0 16px;text-align:left}#slash span{flex:none;width:28px;text-align:center;font-weight:600;color:var(--mute)}#slash [aria-selected=true]{background:var(--hover)}
 .row{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);border-radius:0;padding:11px 4px}.row b{display:block;font-weight:500}.row small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--mute);font-size:14px;line-height:1.4;overflow:hidden}
@@ -58,9 +68,9 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
   <div id="clash" role="alert" hidden><p>This note was also changed on the PC. Nothing has been overwritten.</p><div><button class="btn pri" data-c="both">Keep both</button><button class="btn" data-c="pc">Use the PC’s</button><button class="btn" data-c="mine">Use mine</button></div></div>
   <div id="stat" role="status" hidden></div>
   <main id="main"></main>
-  <div id="edit" hidden><textarea id="ta" aria-label="Note text" autocapitalize="sentences" spellcheck="true" placeholder="Write here. Type / for headings, lists and more."></textarea>
+  <div id="edit" hidden><div id="ta" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note text" autocapitalize="sentences" spellcheck="true"></div>
     <div id="slash" role="listbox" aria-label="Insert" hidden></div>
-    <div id="bar" role="toolbar" aria-label="Formatting"><button data-f="slash" aria-label="Insert menu">/</button><button data-f="h" aria-label="Heading">H</button><button data-f="ul" aria-label="List">•</button><button data-f="task" aria-label="Tick box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></button><button data-f="b" aria-label="Bold">B</button><button data-f="hl" aria-label="Highlight"><mark>A</mark></button><button data-f="time" aria-label="Insert the time"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button></div></div>
+    <div id="bar" role="toolbar" aria-label="Formatting"><button data-f="slash" aria-label="Insert menu">/</button><button data-f="h" aria-label="Heading">H</button><button data-f="ul" aria-label="List">•</button><button data-f="task" aria-label="Tick box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></button><button data-f="b" aria-label="Bold" aria-pressed="false">B</button><button data-f="color" aria-label="Text colour" aria-pressed="false"><u>A</u></button><button data-f="hl" aria-label="Highlight" aria-pressed="false"><mark>A</mark></button><button data-f="time" aria-label="Insert the time"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button></div></div>
   <nav id="nav" aria-label="Main">
     <button data-t="today"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13 20h7"/></svg>Today</button>
     <button data-t="diary"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Diary</button>
@@ -69,7 +79,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
   </nav>
 </div>
 <form id="login" hidden><h1>SkySketch</h1><p>Type the passcode shown on your PC, in the ☰ menu under iPhone app.</p><input id="code" class="inp" inputmode="numeric" autocomplete="off" maxlength="9" aria-label="Passcode"><button class="btn pri">Open</button><p id="lerr" role="alert"></p></form>
-<dialog id="ask"><form method="dialog"><label>Name<input class="inp" maxlength="100"></label><div><button type="button" class="btn" id="askNo">Cancel</button><button class="btn pri" value="ok">Create</button></div></form></dialog>
+<dialog id="ask"><form method="dialog"><label>Name<input class="inp" maxlength="300"></label><div><button type="button" class="btn" id="askNo">Cancel</button><button class="btn pri" value="ok">OK</button></div></form></dialog>
 <script>
 // Markdown -> HTML for reading on the phone. Everything from the note is escaped; no HTML in a note is ever run.
 (function () {
@@ -134,6 +144,273 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
   }
   window.MD = { render, esc };
 })();
+// The iPhone app's editor (1.30.0): you see the formatting, never the Markdown codes.
+// The note is NL, one string of Markdown per line. The page shows one <div class="ln"> per line; codes sit in hidden
+// <span class="mk">s, so a line's textContent is always exactly its Markdown. Plain typing inside a word is left to the
+// browser (so autocorrect and dictation work) and read back afterwards; everything that could damage a hidden code
+// (deleting, new lines, replacing a selection, first letter of a colour …) is done on the text itself.
+// Positions (car, a, f) count characters of the whole Markdown text.
+window.phoneEditor = function (root, o) {
+  const esc = MD.esc, mk = t => t ? '<span class="mk">' + esc(t) + '</span>' : '';
+  const RX = /(`+)([^`]+?)\1|\*\*(?=\S)(.+?)\*\*|==(?=\S)(.+?)==|~~(?=\S)(.+?)~~|(?<![\w*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\w*])|\[\[([^\]|]+)\]\]|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|<font color="(#[0-9a-fA-F]{3,8})">(.+?)<\/font>/gu;
+  const EMPTY = /\*\*\*\*|====|~~~~|<font color="[^"<>]*"><\/font>/g;
+  let NL = [''], TY = [''], car = { a: 0, f: 0 }, dom = null, pend = null, undo = [], redo = [], last = 0;
+
+  // ---- reading the Markdown ----
+  // Formatted pieces of a line: s..e with codes, is..ie without; k = kind, v = colour or address, c = pieces inside.
+  function spans(t, at = 0) {
+    const out = [];
+    for (const m of t.matchAll(RX)) {
+      let l, n, k, v = '', r;
+      if (m[2] !== undefined) [l, n, k, r] = [m[1], m[2], 'code', m[1]];
+      else if (m[3] !== undefined) [l, n, k, r] = ['**', m[3], 'b', '**'];
+      else if (m[4] !== undefined) [l, n, k, r] = ['==', m[4], 'hl', '=='];
+      else if (m[5] !== undefined) [l, n, k, r] = ['~~', m[5], 's', '~~'];
+      else if (m[6] !== undefined) [l, n, k, r] = ['*', m[6], 'i', '*'];
+      else if (m[7] !== undefined) [l, n, k, r] = ['[[', m[7], 'wl', ']]'];
+      else if (m[8] !== undefined) [l, n, k, r, v] = ['[', m[8], 'a', '](' + m[9] + ')', m[9]];
+      else [l, n, k, r, v] = ['<font color="' + m[10] + '">', m[11], 'col', '</font>', m[10]];
+      const s = at + m.index, is = s + l.length, ie = is + n.length;
+      out.push({ s, is, ie, e: ie + r.length, l, r, k, v, c: k === 'code' || k === 'wl' ? [] : spans(n, is) });
+    }
+    return out;
+  }
+  const TAG = { b: 'b', hl: 'mark', s: 's', i: 'i', code: 'code', wl: 'u', a: 'u' };
+  function inl(t, S, from, to) {
+    let h = '', i = from;
+    for (const x of S) { h += esc(t.slice(i, x.s)) + mk(x.l) + (x.k === 'col' ? '<span style="color:' + x.v + '">' : '<' + TAG[x.k] + '>') + inl(t, x.c, x.is, x.ie) + (x.k === 'col' ? '</span>' : '</' + TAG[x.k] + '>') + mk(x.r); i = x.e; }
+    return h + esc(t.slice(i, to));
+  }
+  // What each line is: '' text, 'f0' 'c' 'f1' a closed code block, else from its first characters.
+  function types() {
+    const T = NL.map(() => ''); let op = -1;
+    NL.forEach((t, i) => { if (!/^\s*```/.test(t)) return; if (op < 0) op = i; else if (/^\s*```\s*$/.test(t)) { T[op] = 'f0'; T[i] = 'f1'; for (let j = op + 1; j < i; j++) T[j] = 'c'; op = -1; } });
+    return T;
+  }
+  const BLOCK = [['h', /^(#{1,6}) +/], ['hr', /^ {0,3}([-*_])(\s*\1){2,}\s*$/], ['co', /^>\s?\[!([\w-]+)\][+-]?\s*/], ['q', /^>\s?/], ['task', /^(\s*)[-*+] \[([ xX])\] /], ['ul', /^(\s*)[-*+] /], ['ol', /^(\s*)(\d+)[.)] /]];
+  function block(t, ty) {
+    if (ty === 'c') return { k: 'c', n: 0 }; if (ty) return { k: ty, n: t.length };
+    for (const [k, rx] of BLOCK) { const m = rx.exec(t); if (m) return { k, n: m[0].length, m }; }
+    return { k: '', n: 0 };
+  }
+  const blk = i => block(NL[i], TY[i]);
+  const inCode = i => blk(i).k === 'c';
+  // Which characters of a line are hidden codes.
+  function hidden(i) { const b = blk(i), h = new Array(NL[i].length).fill(false).map((_, j) => j < b.n); if (b.k === 'c') return h; const go = S => { for (const x of S) { for (let j = x.s; j < x.is; j++) h[j] = true; for (let j = x.ie; j < x.e; j++) h[j] = true; go(x.c); } }; go(spans(NL[i].slice(b.n), b.n)); return h; }
+
+  // ---- showing it ----
+  const tpl = document.createElement('div');
+  function lineHtml(i) {
+    const t = NL[i], b = blk(i), body = t.slice(b.n); let c = b.k, d = '', pad = 0;
+    if (b.k === 'h') c = 'h h' + Math.min(4, b.m[1].length);
+    else if (b.k === 'co') { c = 'co'; d = b.m[1][0].toUpperCase() + b.m[1].slice(1); }
+    else if (b.k === 'task' || b.k === 'ul' || b.k === 'ol') { pad = Math.min(6, b.m[1].replace(/\t/g, '    ').length >> 1); d = b.k === 'ol' ? b.m[2] + '.' : ''; if (b.k === 'task' && b.m[2] !== ' ') c = 'task done'; }
+    return { c: 'ln' + (c ? ' ' + c : ''), d, pad, h: mk(t.slice(0, b.n)) + (b.k === 'c' ? esc(body) : inl(t, spans(body, b.n), b.n, t.length)) + (body ? '' : '<br>') };
+  }
+  function render() {
+    TY = types(); const K = root.childNodes; let moved = false, ok = K.length === NL.length;
+    if (ok) for (const n of K) if (n.nodeName !== 'DIV' || n.querySelector('div')) { ok = false; break; }
+    if (!ok) { root.innerHTML = NL.map(() => '<div></div>').join(''); moved = true; }
+    NL.forEach((t, i) => {
+      const x = lineHtml(i), d = K[i]; if (d.className !== x.c) d.className = x.c; if ((d.dataset.d || '') !== x.d) d.dataset.d = x.d; const p = x.pad ? x.pad * 18 + 'px' : ''; if (d.style.marginLeft !== p) d.style.marginLeft = p;
+      if (d._s !== x.h) { tpl.innerHTML = x.h; d._s = x.h; d._h = tpl.innerHTML; }   // as the browser itself would write it
+      if (d.innerHTML !== d._h) { d.innerHTML = d._h; moved = true; }
+    });
+    root.classList.toggle('blank', NL.length === 1 && !NL[0]);
+    return moved;
+  }
+
+  // ---- the caret ----
+  const text = () => NL.join('\n');
+  const start = i => { let g = 0; for (let j = 0; j < i; j++) g += NL[j].length + 1; return g; };
+  function at(g) { let i = 0; while (i < NL.length - 1 && g > NL[i].length) { g -= NL[i].length + 1; i++; } return [i, Math.max(0, Math.min(g, NL[i].length))]; }
+  function raw(node, off) {
+    if (node === root) return start(Math.min(off, NL.length - 1));
+    let ln = node; while (ln && ln.parentNode !== root) ln = ln.parentNode; if (!ln) return 0;
+    const i = Math.min(NL.length - 1, [...root.childNodes].indexOf(ln)), r = document.createRange(); r.setStart(ln, 0); r.setEnd(node, off);
+    return start(i) + Math.min(r.toString().length, NL[i].length);
+  }
+  // Never in front of a line's hidden beginning, nor on a code block's hidden first or last line.
+  function tidyPos(g) { let [i, p] = at(g); const k = blk(i).k; if (k === 'f0' && i < NL.length - 1) return start(i + 1); if (k === 'f1') return i < NL.length - 1 ? start(i + 1) : start(i) - 1; return start(i) + Math.max(p, blk(i).n); }
+  const here = () => { const s = getSelection(); return s.rangeCount && root.contains(s.anchorNode) && root.contains(s.focusNode) ? [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset] : null; };
+  const same = (a, b) => !!a && !!b && a.every((x, i) => x === b[i]);
+  function cur() {
+    const h = here(); if (!h || same(h, dom)) return car;
+    const a = tidyPos(raw(h[0], h[1])), f = h[0] === h[2] && h[1] === h[3] ? a : tidyPos(raw(h[2], h[3]));
+    if (a !== car.a || f !== car.f) pend = null; dom = h; return car = { a, f };
+  }
+  function spot(g) {
+    const [i, p] = at(g), d = root.childNodes[i], w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); let n, s = 0, best = null;
+    while (n = w.nextNode()) { const e = s + n.length; if (!n.parentNode.closest('.mk')) { if (p >= s && p <= e) return [n, p - s]; if (p > e) best = [n, n.length]; else if (!best) best = [n, 0]; } s = e; }
+    return best || [d, Math.max(0, d.childNodes.length - 1)];
+  }
+  function place() {
+    const x = spot(car.a), y = car.a === car.f ? x : spot(car.f); getSelection().setBaseAndExtent(x[0], x[1], y[0], y[1]); dom = here(); reveal();
+  }
+  // Scroll the line with the caret into view.
+  function reveal() {
+    const d = root.childNodes[at(car.f)[0]]; if (d && d.getBoundingClientRect) { const r = d.getBoundingClientRect(), R = root.getBoundingClientRect(); if (r.bottom > R.bottom - 8) root.scrollTop += r.bottom - R.bottom + 24; else if (r.top < R.top) root.scrollTop -= R.top - r.top + 8; }
+  }
+  const state = () => { if (o.onState) { const c = cur(), k = c.a === c.f && pend ? pend.k : around(c.a).map(x => x.k).join(' '); o.onState(' ' + k + ' '); } };
+  // The formatted pieces around a position, outermost first.
+  function around(g) { const [i, p] = at(g), b = blk(i); if (b.k === 'c') return []; const r = []; const go = S => { for (const x of S) if (p >= x.is && p <= x.ie) { r.push(x); go(x.c); } }; go(spans(NL[i].slice(b.n), b.n)); return r; }
+
+  // ---- changing the text ----
+  const keepUndo = (t, quick) => { const n = Date.now(); if (!quick || n - last > 700) { undo.push({ t, c: { ...car } }); if (undo.length > 200) undo.shift(); } last = quick ? n : 0; redo = []; };
+  // A space right after a start code ("** word**") would switch the code off: the space goes in front of it instead.
+  // Called while NL still holds the text from before the change.
+  function mend(t, g) {
+    const open = new Set(); NL.forEach((L, i) => { if (TY[i]) return; const n = blk(i).n, s = start(i); const go = S => { for (const x of S) { if (/^(b|hl|s|i)$/.test(x.k)) open.add(s + x.is); go(x.c); } }; go(spans(L.slice(n), n)); });
+    const k = /^(?:\*\*|==|~~|\*|<font color="[^"<>]*">)+(?=[ \t])/.exec(t.slice(g)), at0 = k && open.has(g + k[0].length) ? g + k[0].length : g; let lo = at0, hi = at0; while (lo > 0 && /[ \t]/.test(t[lo - 1])) lo--; while (hi < t.length && /[ \t]/.test(t[hi])) hi++;
+    while (hi > lo && open.has(lo)) { const m = /(\*\*|==|~~|\*)$/.exec(t.slice(0, lo)); if (!m) break; const c = m[0].length, w = t.slice(lo, hi); t = t.slice(0, lo - c) + w + m[0] + t.slice(hi); const end = g === hi; if (g >= lo && !end) g -= c; lo -= c; hi -= c; const [u, q] = clean(t, hi + c); t = u; if (end) g = q; else g = Math.min(g, q); }
+    if (hi > lo && g === hi && /^\*(?![\w*])/.test(t.slice(hi)) && around(car.a).some(x => x.k === 'i')) t = t.slice(0, lo) + '*' + t.slice(lo, hi) + t.slice(hi + 1), g++;
+    return [t, g];
+  }
+  function to(t, a, f = a, quick) { if (a === f) { [t, a] = mend(t, a); f = a; } keepUndo(text(), quick); pend = null; NL = t.split('\n'); TY = types(); car = { a, f }; render(); if (document.activeElement !== root) root.focus(); place(); o.onChange(text()); state(); }
+  // Codes with nothing left between them go too.
+  function clean(t, g) {
+    const T = '(?:\\*\\*|==|~~|<font color="[^"<>]*">|</font>)+';   // all codes touching the position
+    let lo = g - (new RegExp(T + '$').exec(t.slice(0, g)) || [''])[0].length, hi = g + (new RegExp('^' + T).exec(t.slice(g)) || [''])[0].length, run = t.slice(lo, hi), m;
+    while (EMPTY.lastIndex = 0, m = EMPTY.exec(run)) { run = run.slice(0, m.index) + run.slice(m.index + m[0].length); if (g > lo + m.index) g = Math.max(lo + m.index, g - m[0].length); }
+    return [t.slice(0, lo) + run + t.slice(hi), g];
+  }
+  // Take out what can be seen between x and y; codes stay in pairs.
+  function cutText(x, y) {
+    // A code block that loses one of its ends loses the other too, and becomes ordinary lines.
+    const i = at(x)[0], j = at(y)[0]; for (let a = 0; a < NL.length; a++) if (TY[a] === 'f0') {
+      let b = a; while (TY[b] !== 'f1') b++; const A = a >= i && a < j, B = b > i && b <= j; if (A === B) continue;
+      const k = A ? b : a, old = [NL, TY], d = A ? 0 : NL[a].length + 1; NL = NL.filter((_, n) => n !== k); TY = types(); const r = cutText(x - d, y - d); [NL, TY] = old; return r;
+    }
+    const t = text(), [i0] = at(x); let g = 0, kept = '';
+    NL.forEach((l, i) => { const e = g + l.length; if (e >= x && g < y) { const h = hidden(i), n = blk(i).n, whole = g >= x && e < y; for (let j = Math.max(0, x - g); j < Math.min(l.length, y - g); j++) if (h[j] && !(i > i0 && j < n) && !(whole && /^f/.test(TY[i]))) kept += l[j]; } g = e + 1; });
+    return clean(t.slice(0, x) + kept + t.slice(y), x);
+  }
+  const ends = c => [Math.min(c.a, c.f), Math.max(c.a, c.f)];
+  function drop() { const c = cur(), [x, y] = ends(c); if (x === y) return false; const [t, g] = cutText(x, y); to(t, g); return true; }
+  function insert(s, quick) {
+    if (blk(at(cur().a)[0]).k === 'hr' && car.a === car.f) s = '\n' + s;
+    if (cur().a !== car.f) { const [x, y] = ends(car), [t, g] = cutText(x, y); keepUndo(text()); NL = t.split('\n'); TY = types(); car = { a: g, f: g }; pend = null; }
+    const p = /\S/.test(s) && !/\n/.test(s) ? pend : null; let g = tidyPos(car.a); if (/\n/.test(s)) { const a = around(g)[0]; if (a) g = start(at(g)[0]) + a.e; }
+    const t = text(), l = p ? p.l : '', r = p ? p.r : ''; if (p) pend = null; const keep = pend;
+    to(t.slice(0, g) + l + s + r + t.slice(g), g + l.length + s.length, undefined, quick); if (keep) pend = keep;
+  }
+  function back() {
+    const [i, p] = at(cur().a), L = NL[i], b = blk(i), s = start(i), t = text(), h = hidden(i); let j = p - 1; while (j >= b.n && h[j]) j--;
+    if (j >= b.n) { let k = j; while (k > b.n && !h[k - 1]) k--; const w = L.slice(k, j + 1), n = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(w)].pop().segment.length : [...w].pop().length; const [u, g] = clean(t.slice(0, s + j + 1 - n) + t.slice(s + j + 1), s + j + 1 - n); return to(u, g, undefined, true); }
+    if (b.n) return to(t.slice(0, s) + t.slice(s + b.n), s);               // a heading, list item … becomes plain text
+    if (!i) return; const up = blk(i - 1).k;
+    if (up === 'f0') { let e = i; while (TY[e] !== 'f1') e++; const N = [...NL]; N.splice(e, 1); N.splice(i - 1, 1); return to(N.join('\n') || '', start(i - 1)); }
+    if (up === 'f1') { if (!L && i < NL.length - 1) { const N = [...NL]; N.splice(i, 1); return to(N.join('\n'), start(i - 1) - 1); } car = { a: start(i - 1) - 1, f: start(i - 1) - 1 }; return place(); }
+    if (up === 'hr') { const N = [...NL]; N.splice(i - 1, 1); return to(N.join('\n'), start(i - 1)); }
+    to(t.slice(0, s - 1) + t.slice(s), s - 1);
+  }
+  function enter() {
+    drop(); const g = cur().a, [i, p] = at(g), L = NL[i], b = blk(i), N = [...NL]; const go = (t, line, off) => { const a = t.slice(0, line).reduce((n, l) => n + l.length + 1, 0) + off; to(t.join('\n'), a); };
+    if (b.k === 'c') { if (!L && TY[i + 1] === 'f1' && TY[i - 1] !== 'f0') { N.splice(i, 1); if (i + 1 >= N.length) N.push(''); return go(N, i + 1, 0); } const ind = /^\s*/.exec(L)[0].slice(0, p); N.splice(i, 1, L.slice(0, p), ind + L.slice(p)); return go(N, i + 1, ind.length); }
+    if (b.k === 'hr') { N.splice(i + 1, 0, ''); return go(N, i + 1, 0); }
+    if (b.n && b.k !== 'h' && b.k !== 'co' && !L.slice(b.n).trim()) { N[i] = ''; return go(N, i, 0); }   // Enter on an empty item ends the list
+    if (b.k === 'h' && p === b.n && L.length > b.n) { N.splice(i, 0, ''); return go(N, i + 1, p); }
+    const pre = b.k === 'task' ? b.m[0].replace(/\[.\]/, '[ ]') : b.k === 'ul' ? b.m[0] : b.k === 'ol' ? b.m[1] + (+b.m[2] + 1) + '. ' : b.k === 'q' || b.k === 'co' ? '> ' : '';
+    let q = p; const A = around(g), fixed = A.find(x => /^(a|wl|code)$/.test(x.k)); if (fixed) q = fixed.e; const S = A.filter(x => q > x.is - 1 && q <= x.ie), op = S.map(x => x.l).join(''), cl = S.map(x => x.r).reverse().join('');
+    const left = clean(L.slice(0, q) + cl, q)[0], right = clean(op + L.slice(q), op.length)[0]; N.splice(i, 1, left, pre + right); let off = pre.length; if (right.startsWith(op)) off += op.length; go(N, i + 1, off);
+  }
+
+  // Bold, highlight, colour. With words selected: on those words; otherwise for what is typed next.
+  function wrap(k, v) {
+    const l = k === 'b' ? '**' : k === 'hl' ? '==' : '<font color="' + v + '">', r = k === 'col' ? '</font>' : l, c = cur(), [x, y] = ends(c);
+    if (x === y) {
+      if (inCode(at(x)[0])) return; if (pend && pend.k === k && pend.v === v) pend = null;
+      else { const a = around(x).find(z => z.k === k); if (a) { leave(a); if (a.v !== (v || '') && v) pend = { l, r, k, v }; } else pend = { l, r, k, v }; }
+      root.focus(); place(); return state();
+    }
+    const [i0] = at(x), [i1] = at(y), S = start(i0); let a = -1, f = 0, g = 0; const N = NL.map((L, i) => {
+      const s = start(i); if (i < i0 || i > i1 || inCode(i) || /^(f|hr)/.test(blk(i).k)) return L; const n = blk(i).n; let p = Math.max(n, x - s), q = Math.min(L.length, y - s); while (p < q && L[p] === ' ') p++; while (q > p && L[q - 1] === ' ') q--; if (p >= q) return L;
+      const all = []; const go = T => { for (const z of T) { all.push(z); go(z.c); } }; go(spans(L.slice(n), n)); const on = all.find(z => z.k === k && z.s <= p && q <= z.e);
+      if (on) { const same = k !== 'col' || on.v === v, nl = same ? '' : l, nr = same ? '' : r; const d = L.slice(0, on.s) + nl + L.slice(on.is, on.ie) + nr + L.slice(on.e); if (a < 0) { a = i; g = on.s + nl.length; } f = on.s + nl.length + on.ie - on.is; y1 = i; return d; }
+      for (const z of all) { if (p > z.s && p < z.e && q > z.ie) p = z.s; if (q > z.s && q < z.e && p < z.is) q = z.e; }
+      let mid = L.slice(p, q); mid = k === 'col' ? mid.replace(/<font color="[^"<>]*">|<\/font>/g, '') : mid.split(l).join(''); if (a < 0) { a = i; g = p + l.length; } f = p + l.length + mid.length; y1 = i; return L.slice(0, p) + l + mid + r + L.slice(q);
+    }); var y1; if (a < 0) return; const pos = i => N.slice(0, i).reduce((n, L) => n + L.length + 1, 0); to(N.join('\n'), pos(a) + g, pos(y1) + f);
+  }
+  // Go on typing after a formatted piece, outside it.
+  function stepOut() { const c = cur(), a = c.a === c.f && around(c.a)[0]; pend = null; if (a) leave(a); }
+  function leave(z) { const g = start(at(car.a)[0]) + z.e; car = { a: g, f: g }; }
+  function plain() {
+    const c = cur(), [x, y] = ends(c); pend = null;
+    if (x === y) { const a = around(x)[0]; if (a) leave(a); root.focus(); place(); return state(); }
+    const [i0] = at(x), [i1] = at(y), N = NL.map((L, i) => { if (i < i0 || i > i1 || inCode(i)) return L; const n = blk(i).n, s = start(i), strip = (S, from, to) => { let h = '', j = from; for (const z of S) { h += L.slice(j, z.s); const hit = z.s < y - s && z.e > x - s && !/^(a|wl)$/.test(z.k); h += hit ? strip(z.c, z.is, z.ie) : L.slice(z.s, z.e); j = z.e; } return h + L.slice(j, to); }; return L.slice(0, n) + strip(spans(L.slice(n), n), n, L.length); });
+    const e = N.slice(0, i1 + 1).reduce((n, L) => n + L.length + 1, 0) - 1; to(N.join('\n'), e);
+  }
+  const PRE = { h1: '# ', h2: '## ', h3: '### ', ul: '- ', task: '- [ ] ', q: '> ' };
+  function lines(k) {
+    const c = cur(), [x, y] = ends(c), [i0] = at(x), [i1, p] = at(y); let n = 1; const body = i => NL[i].slice(blk(i).n), kind = i => { const b = blk(i); return b.k === 'h' ? 'h' + b.m[1].length : b.k; };
+    let off = true; for (let i = i0; i <= i1; i++) if (kind(i) !== k) off = false;
+    const N = NL.map((L, i) => i < i0 || i > i1 || /^(c$|f)/.test(blk(i).k) ? L : (off ? '' : k === 'ol' ? n++ + '. ' : PRE[k]) + body(i));
+    const g = N.slice(0, i1).reduce((m, L) => m + L.length + 1, 0) + Math.max(0, p + N[i1].length - NL[i1].length); to(N.join('\n'), g);
+  }
+  function put(what) {   // blocks on lines of their own
+    const [i] = at(cur().a), N = [...NL], free = !NL[i].trim(), j = free ? i : i + 1; N.splice(j, free ? 1 : 0, ...what); const line = j + 1; if (what.length === 3 && j + 3 >= N.length) N.push('');
+    to(N.join('\n'), N.slice(0, line).reduce((n, L) => n + L.length + 1, 0));
+  }
+
+  // ---- what the keyboard does ----
+  function reread() {
+    const before = NL, h = here(), out = []; for (const n of root.childNodes) out.push(...(n.nodeName === 'BR' ? [''] : n.textContent.split('\n'))); if (!out.length) out.push('');
+    const was = before.join('\n'), nb = was.includes(' '); let t = out.join('\n'); if (!nb) t = t.replace(/ /g, ' '); if (t === was) { if (render()) place(); return; }
+    const grew = t.length - was.length; let g = -1;
+    if (grew > 0 && car.a === car.f) {   // the browser may put a letter on the other side of a hidden code: put it where the caret was
+      let p = 0; while (p < was.length && was[p] === t[p]) p++; const w = t.slice(p, p + grew), [i, q] = at(car.a), z = p - start(i);
+      if (p !== car.a && t.slice(0, p) + t.slice(p + grew) === was && z >= 0 && z <= before[i].length && hidden(i).slice(Math.min(q, z), Math.max(q, z)).every(Boolean)) { t = was.slice(0, car.a) + w + was.slice(car.a); g = car.a + grew; }
+    }
+    keepUndo(was, true); NL = t.split('\n'); if (g < 0) g = h ? raw(h[2], h[3]) : Math.min(car.a, t.length);
+    if (pend && grew > 0 && g >= grew && /^\S/.test(t.slice(g - grew, g)) && t.slice(0, g - grew) + t.slice(g) === was) { const w = t.slice(g - grew, g); t = t.slice(0, g - grew) + pend.l + w + pend.r + t.slice(g); g += pend.l.length; }
+    else if (grew < 0) [t, g] = clean(t, g);
+    pend = null; NL = before; TY = types(); [t, g] = mend(t, g); NL = t.split('\n'); TY = types(); g = tidyPos(g); car = { a: g, f: g }; if (render() || !h) place(); else dom = here(); o.onChange(text()); state();
+  }
+  const easy = c => { const h = here(); return c.a === c.f && h && h[0].nodeType === 3 && !h[0].parentNode.closest('.mk') && raw(h[0], h[1]) === c.a; };   // the browser can do this itself
+  const edge = h => { if (h[1] < h[0].length) return false; const [i, p] = at(car.a); return !!hidden(i)[p]; };   // a hidden code comes right after the caret
+  root.addEventListener('beforeinput', e => {
+    const k = e.inputType, c = cur(); if (e.isComposing || /omposition/.test(k)) return; const R = e.getTargetRanges ? e.getTargetRanges()[0] : null, wide = R && !(R.startContainer === R.endContainer && R.startOffset === R.endOffset), stop = f => { e.preventDefault(); f(); };
+    const said = () => e.data != null ? e.data : e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+    if (k === 'insertText' || k === 'insertReplacementText') {
+      if (c.a === c.f && wide) { if (R.startContainer === R.endContainer && R.startContainer.nodeType === 3 && !R.startContainer.parentNode.closest('.mk')) return; return stop(() => { car = { a: raw(R.startContainer, R.startOffset), f: raw(R.endContainer, R.endOffset) }; dom = here(); insert(said()); }); }
+      if (pend || !easy(c)) stop(() => insert(said(), true)); return;
+    }
+    if (k === 'insertParagraph' || k === 'insertLineBreak') return stop(enter);
+    if (/^delete/.test(k)) {
+      if (c.a !== c.f) return stop(drop);
+      if (k === 'deleteContentBackward') { const h = here(); if (easy(c) && h[1] > 1 && !edge(h) && /[\x20-\x7e]/.test(h[0].data[h[1] - 1]) && /[\x20-\x7e]/.test(h[0].data[h[1] - 2])) return; return stop(back); }
+      return stop(() => { if (!wide) return; const x = raw(R.startContainer, R.startOffset), y = raw(R.endContainer, R.endOffset); if (y > x) { const [t, g] = cutText(x, y); if (t !== text()) to(t, g); else if (/Backward/.test(k)) back(); } });
+    }
+    if (k === 'historyUndo') return stop(undoF); if (k === 'historyRedo') return stop(redoF); if (k === 'formatBold') return stop(() => wrap('b'));
+    e.preventDefault();
+  });
+  root.addEventListener('input', e => { if (!e.isComposing) reread(); });
+  root.addEventListener('compositionend', () => setTimeout(reread, 0));
+  const picked = () => { const [x, y] = ends(cur()); return text().slice(x, y); };
+  root.addEventListener('copy', e => { const s = picked(); if (s) { e.preventDefault(); e.clipboardData.setData('text/plain', s); } });
+  root.addEventListener('cut', e => { const s = picked(); if (s) { e.preventDefault(); e.clipboardData.setData('text/plain', s); drop(); } });
+  root.addEventListener('paste', e => { e.preventDefault(); const s = (e.clipboardData.getData('text/plain') || '').replace(/\r\n?/g, '\n'); if (s) insert(s); });
+  root.addEventListener('drop', e => e.preventDefault());
+  root.addEventListener('click', e => {   // the box of a tick item
+    const d = e.target.closest('.task'); if (!d || e.clientX > d.getBoundingClientRect().left + 32) return; const i = [...root.childNodes].indexOf(d), g = start(i), L = NL[i].replace(/\[([ xX])\]/, (_, x) => x === ' ' ? '[x]' : '[ ]'), N = [...NL]; N[i] = L; to(N.join('\n'), g + L.length);
+  });
+  document.addEventListener('selectionchange', () => { if (document.activeElement !== root || !here()) return; cur(); state(); });
+
+  const apply = (from, into) => { const s = from.pop(); if (!s) return; into.push({ t: text(), c: { ...car } }); NL = s.t.split('\n'); TY = types(); car = { ...s.c }; pend = null; last = 0; render(); root.focus(); place(); o.onChange(text()); state(); };
+  const undoF = () => apply(undo, redo), redoF = () => apply(redo, undo);
+  // A space just inside an end code ("**word **") would stop Obsidian from showing it: move it outside.
+  function tidied() { const T = types(); return NL.map((L, i) => { if (T[i]) return L; const n = blk(i).n; const go = (S, from, to) => { let h = '', j = from; for (const z of S) { h += L.slice(j, z.s); const inn = z.c.length ? go(z.c, z.is, z.ie) : L.slice(z.is, z.ie), m = /^(.*\S)(\s+)$/.exec(inn); h += /^(b|hl|s)$/.test(z.k) && m ? z.l + m[1] + z.r + m[2] : z.l + inn + z.r; j = z.e; } return h + L.slice(j, to); }; return L.slice(0, n) + go(spans(L.slice(n), n), n, L.length); }).join('\n'); }
+  return {
+    get value() { return text(); }, tidied, insert, wrap, plain, leave: stepOut, redo: redoF, lines, put, undo: undoF, state,
+    set(t) { NL = String(t).split('\n'); TY = types(); undo = []; redo = []; pend = null; dom = null; const L = text().length; render(); const g = tidyPos(L); car = { a: g, f: g }; },
+    external(t) { NL = String(t).split('\n'); TY = types(); pend = null; render(); const g = tidyPos(Math.min(car.a, text().length)); car = { a: g, f: g }; if (document.activeElement === root) place(); },
+    focus() { root.focus(); place(); }, reveal,
+    mark: () => ({ ...cur(), t: text() }), restore(c) { root.focus(); const L = text().length; car = c.t === text() ? { a: c.a, f: c.f } : { a: L, f: L }; place(); },
+    // For the slash menu: the words before the caret on its line, and a way to take the last n of them out.
+    before() { const c = cur(); if (c.a !== c.f) return null; const [i, p] = at(c.a), b = blk(i); return b.k === 'c' ? null : NL[i].slice(b.n, p); },
+    takeBack(n) { const g = cur().a, t = text(); to(t.slice(0, g - n) + t.slice(g), g - n); }
+  };
+};
 (function local() {   // runs in the page: stands in for the PC
   const KEY = 'skysketch-tryout', mem = {};
   window.MEM = { getItem: k => k in mem ? mem[k] : null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }, keys: () => Object.keys(mem) };
@@ -141,6 +418,8 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
   const st = [null]; window.HIST = { get state() { return st[st.length - 1]; }, pushState: s => { st.push(s); }, replaceState: s => { st[st.length - 1] = s; }, back: () => { if (st.length > 1) st.pop(); window.dispatchEvent(new PopStateEvent('popstate', { state: st[st.length - 1] })); } };
   let D = null; try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   if (!D || !D.days || !D.notes) D = { days: {}, notes: { 'Welcome.md': '# Welcome to SkySketch\n\nThis is a **try-out copy**. Tap *Write* to change this note.\n\n- [x] Open the app\n- [ ] Tick this box\n- [ ] Write something on the Today page\n\n> [!tip] Good to know\n> What you write here stays on this phone. It is ==not== added to your diary or Obsidian.\n\n```mermaid\nflowchart LR\n  A[Write] --> B[Saved by itself]\n```\n' } };
+  // 1.29.1 could put the time on a code block's closing line, which left the block open.
+  for (const k in D.days) D.days[k] = D.days[k].replace(/^```(\d{1,2}:\d\d.*)$/gm, '```\n$1');
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { throw new Error('This phone is not letting the page save. Copy your text before you close it.'); } };
   const wd = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' });
   const plain = t => t.replace(/^---\n[\s\S]*?\n---\n?/, '').split('\n').filter(l => !/^#\s+\d{4}-/.test(l) && !/^```/.test(l)).map(l => l.replace(/^\s*(#{1,6}\s+|[-*+] \[[ xX]\] |[-*+] |\d+[.)] |> ?(\[![\w-]+\])?)/, '').replace(/[*=~`]/g, '').trim()).filter(Boolean).join(' · ').slice(0, 140);
@@ -159,7 +438,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
     image: () => ({ src: null })
   };
   window.LOCAL = async (op, b) => API[op](b || {});
-  window.ASK = q => new Promise(ok => { const d = document.querySelector('#ask'), i = d.querySelector('input'); d.querySelector('label').firstChild.textContent = q; i.value = ''; d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ok' ? i.value : ''); d.showModal(); });
+  window.ASK = q => new Promise(ok => { const d = document.querySelector('#ask'), i = d.querySelector('input'); d.querySelector('label').firstChild.textContent = q; i.value = ''; d.returnValue = ''; d.querySelector('form').onsubmit = () => ok(i.value); d.onclose = () => ok(''); d.showModal(); });
 })();
 document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').close('');
 // SkySketch on the iPhone: the page. Talks to phone.js on the PC (POST /api/<what>).
@@ -327,18 +606,17 @@ document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').clos
   }
 
   // ---- writing ----
-  const ta = $('#ta');
+  const ta = $('#ta'), ed = phoneEditor(ta, { onChange: () => { if (!cur || !editing) return; cur.text = cur.fm + ed.tidied(); change(cur, 900); slashCheck(); }, onState: s => { for (const b of document.querySelectorAll('#bar [aria-pressed]')) b.setAttribute('aria-pressed', s.includes(' ' + (b.dataset.f === 'color' ? 'col' : b.dataset.f) + ' ')); } });
   const TXC = [['#e03131', 'Red'], ['#f08c00', 'Orange'], ['#2f9e44', 'Green'], ['#0c8599', 'Teal'], ['#1971c2', 'Blue'], ['#9c36b5', 'Purple'], ['#c2255c', 'Pink']];
   function startEdit() {
-    const d = cur; if (!d) return; editing = true; const [fm, body] = split(d.text); d.fm = fm; ta.value = body;
+    const d = cur; if (!d) return; editing = true; const [fm, body] = split(d.text); d.fm = fm; ed.set(body);
     $('#main').hidden = $('#nav').hidden = $('#back').hidden = true; $('#edit').hidden = false; $('#act').textContent = 'Done'; $('#act').onclick = () => endEdit();
-    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight;
+    ed.focus(); ed.state();
   }
   function endEdit(leaving) {
     editing = false; slashClose(); ta.blur(); $('#edit').hidden = true; $('#main').hidden = $('#nav').hidden = false; $('#back').hidden = !hasBack;
     const d = cur; if (d && DOCS.has(d.key)) save(d); if (!leaving) paint();
   }
-  ta.addEventListener('input', () => { if (!cur || !editing) return; cur.text = cur.fm + ta.value; change(cur, 900); });
   function change(d, wait) {
     DOCS.set(d.key, d); const kept = putDraft(d); if (cur === d) stat(kept ? 'Saving…' : 'The phone’s storage is full: keep this page open until it says Saved.', !kept);
     clearTimeout(d.tm); d.tm = setTimeout(() => save(d), wait);
@@ -374,65 +652,52 @@ document.querySelector('#askNo').onclick=()=>document.querySelector('#ask').clos
     if ((!HIST.state || HIST.state.t === 'today') && d.day !== dayKey(new Date()) && !editing) { show({ t: 'today' }); return; }
     try {
       const r = await fetchDoc(d); if (cur !== d || DOCS.has(d.key) || r.v === d.v) return; d.text = r.text; d.v = r.v;
-      if (editing) { const at = ta.selectionStart, [fm, b] = split(d.text); d.fm = fm; ta.value = b; ta.setSelectionRange(Math.min(at, b.length), Math.min(at, b.length)); } else paint();
+      if (editing) { const [fm, b] = split(d.text); d.fm = fm; ed.external(b); } else paint();
     } catch (x) { }
   });
-  // execCommand keeps the iPhone's own undo working.
-  function put(a, b, t, sel) {
-    ta.focus(); ta.setSelectionRange(a, b);
-    if (!document.execCommand(t ? 'insertText' : 'delete', false, t)) { ta.setRangeText(t, a, b, 'end'); ta.dispatchEvent(new Event('input')); }
-    if (sel !== undefined) ta.setSelectionRange(sel, sel);
-  }
+  const out = s => { ed.leave(); ed.insert(s); };
   function fmt(f) {
-    const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
-    if (f === 'time') return put(a, b, '**' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '** ');
-    if (f === 'b' || f === 'hl') { const w = f === 'b' ? '**' : '=='; return put(a, b, w + v.slice(a, b) + w, a === b ? a + 2 : b + 4); }
-    const s = a ? v.lastIndexOf('\n', a - 1) + 1 : 0; let e = v.indexOf('\n', b); if (e < 0) e = v.length;
-    const want = { h: '## ', h1: '# ', h2: '## ', h3: '### ', ul: '- ', ol: '1. ', task: '- [ ] ', q: '> ' }[f], rx = /^(#{1,6} |- \[[ xX]\] |[-*+] |\d+[.)] |> )/, L = v.slice(s, e).split('\n'), off = L.every(l => (l.match(rx) || [''])[0] === want);
-    const t = L.map(l => (off ? '' : want) + l.replace(rx, '')).join('\n'); put(s, e, t, s + t.length);
+    if (f === 'time') return out('**' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '** ');
+    if (f === 'b' || f === 'hl') return ed.wrap(f); if (f === 'color') return sl && sl.color ? slashClose() : pick(COLORS, 0, true);
+    ed.lines(f === 'h' ? 'h2' : f);
+  }
+  async function link() {
+    const at = ed.mark(), u = (await ASK('Web address') || '').trim().replace(/\s/g, '%20'); ed.restore(at); if (!u) return; const full = /^https?:\/\//i.test(u) ? u : 'https://' + u;
+    out('[' + full.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '').replace(/[[\]]/g, '') + '](' + full.replace(/\)/g, '%29') + ') ');
   }
   // Slash menu, as on the PC: type / at the start of a line or after a space; keep typing to narrow it down.
-  const line = t => { const a = ta.selectionStart, at = ta.value.lastIndexOf('\n', a - 1) + 1; return put(a, a, (a && ta.value.slice(at, a).trim() ? '\n' : '') + t); };
-  const wrap = (l, r) => { const a = ta.selectionStart; put(a, a, l + r, a + l.length); };
+  const COLORS = [...TXC.map(([c, n]) => [n + ' text', 'colour color ' + n.toLowerCase(), '<span style="color:' + c + '">A</span>', () => ed.wrap('col', c)]), ['Plain text', 'normal none clear', 'A', () => ed.plain()]];
   const SLASH = [
     ['Heading 1', 'h1 title big', 'H1', () => fmt('h1')], ['Heading 2', 'h2 subtitle', 'H2', () => fmt('h2')], ['Heading 3', 'h3', 'H3', () => fmt('h3')],
     ['Bullet list', 'ul list points', '•', () => fmt('ul')], ['Numbered list', 'ol number 1', '1.', () => fmt('ol')], ['Tick box', 'task todo check', '☐', () => fmt('task')],
-    ['Quote', 'quote', '❝', () => fmt('q')], ['Divider', 'hr line rule', '—', () => line('---\n')], ['Code block', 'code pre', '{ }', () => { line('```\n\n```'); const p = ta.selectionStart - 4; ta.setSelectionRange(p, p); }],
-    ['Bold', 'strong b', 'B', () => fmt('b')], ['Highlight', 'mark yellow', 'A', () => fmt('hl')], ['Link', 'url web', '↗', () => wrap('[', '](https://)')],
-    ['Today’s date', 'date today day', '▦', () => put(ta.selectionStart, ta.selectionStart, new Date().toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }))],
-    ['Time now', 'time clock now', '◷', () => put(ta.selectionStart, ta.selectionStart, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))],
-    ...TXC.map(([c, n]) => [n + ' text', 'colour color ' + n.toLowerCase(), '<span style="color:' + c + '">A</span>', () => wrap('<font color="' + c + '">', '</font>')])];
-  const menu = $('#slash'); let sl = null;
+    ['Quote', 'quote', '❝', () => fmt('q')], ['Divider', 'hr line rule', '—', () => ed.put(['---', ''])], ['Code block', 'code pre', '{ }', () => ed.put(['```', '', '```'])],
+    ['Bold', 'strong b', 'B', () => fmt('b')], ['Highlight', 'mark yellow', 'A', () => fmt('hl')], ['Link', 'url web', '↗', link],
+    ['Today’s date', 'date today day', '▦', () => ed.insert(new Date().toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }))],
+    ['Time now', 'time clock now', '◷', () => ed.insert(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))], ...COLORS];
+  const menu = $('#slash'); let sl = null;   // sl: { items, i, n: typed characters to take out, color: opened by the colour button }
   function slashClose() { sl = null; menu.hidden = true; }
+  function pick(items, n, color) { sl = { items, n, color, i: 0 }; slashShow(); menu.scrollTop = 0; }
   function slashCheck() {
-    const a = ta.selectionStart, m = editing && a === ta.selectionEnd && /(?:^|\s)\/([\w’']{0,20})$/.exec(ta.value.slice(Math.max(0, a - 40), a));
-    if (!m || (ta.value.slice(0, a).match(/^\s*```/gm) || []).length % 2) return slashClose();
-    const q = m[1].toLowerCase(), items = SLASH.filter(x => (x[0] + ' ' + x[1]).toLowerCase().split(' ').some(w => w.startsWith(q))); if (!items.length) return slashClose();
-    sl = { start: a - m[1].length - 1, end: a, items, i: 0 }; slashShow(); menu.scrollTop = 0;
+    const t = editing ? ed.before() : null, m = t !== null && /(?:^|\s)\/([\w’']{0,20})$/.exec(t); if (!m) return slashClose();
+    const q = m[1].toLowerCase(), items = SLASH.filter(x => (x[0] + ' ' + x[1]).toLowerCase().split(' ').some(w => w.startsWith(q)));
+    if (!items.length) slashClose(); else if (!sl || sl.n !== m[0].trim().length) pick(items, m[0].trim().length);
   }
-  function slashShow() { menu.innerHTML = sl.items.map((x, i) => '<button role="option" data-i="' + i + '" aria-selected="' + (i === sl.i) + '"><span>' + x[2] + '</span>' + esc(x[0]) + '</button>').join(''); menu.hidden = false; }
-  function slashRun(i) { if (!sl) return; const it = sl.items[i], { start, end } = sl; slashClose(); put(start, end, ''); it[3](); slashClose(); }
+  function slashShow() { menu.innerHTML = sl.items.map((x, i) => '<button role="option" data-i="' + i + '" aria-selected="' + (i === sl.i) + '"><span>' + x[2] + '</span>' + esc(x[0]) + '</button>').join(''); menu.hidden = false; ed.reveal(); }
+  function slashRun(i) { if (!sl) return; const it = sl.items[i], n = sl.n; slashClose(); if (n) ed.takeBack(n); it[3](); slashClose(); }
   menu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) slashRun(+b.dataset.i); });
-  ta.addEventListener('input', slashCheck);
-  document.addEventListener('selectionchange', () => { if (sl && document.activeElement === ta && ta.selectionStart !== sl.end) slashCheck(); });
-  for (const b of document.querySelectorAll('#bar button')) b.onclick = () => { if (b.dataset.f !== 'slash') return fmt(b.dataset.f); if (sl) return slashClose(); const a = ta.selectionStart; put(a, ta.selectionEnd, (a && !/\s/.test(ta.value[a - 1]) ? ' ' : '') + '/'); slashCheck(); };
+  document.addEventListener('selectionchange', () => { if (sl && !sl.color && document.activeElement === ta) slashCheck(); });
+  for (const b of document.querySelectorAll('#bar button')) b.onclick = () => { if (b.dataset.f !== 'slash') return fmt(b.dataset.f); if (sl) return slashClose(); const t = ed.before(); ed.insert((t && !/\s$/.test(t) ? ' ' : '') + '/'); slashCheck(); };
   for (const el of [menu, $('#bar')]) el.addEventListener('mousedown', e => e.preventDefault());   // keep the keyboard up
   ta.addEventListener('keydown', e => {
+    const mod = e.metaKey || e.ctrlKey; if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? ed.redo() : ed.undo(); }
     if (!sl || e.isComposing) return; const n = sl.items.length;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { sl.i = (sl.i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; slashShow(); menu.children[sl.i].scrollIntoView({ block: 'nearest' }); }
     else if (e.key === 'Enter') slashRun(sl.i); else if (e.key === 'Escape') slashClose(); else return;
-    e.preventDefault(); e.stopImmediatePropagation();
-  });
-  // Enter carries a list on; Enter on an empty item ends it.
-  ta.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || e.isComposing || e.shiftKey) return;
-    const a = ta.selectionStart, s = a ? ta.value.lastIndexOf('\n', a - 1) + 1 : 0, m = /^(\s*)([-*+] \[[ xX]\] |[-*+] |(\d+)([.)]) )(.*)$/.exec(ta.value.slice(s, a));
-    if (!m || a !== ta.selectionEnd) return; e.preventDefault();
-    if (!m[5].trim()) put(s, a, ''); else put(a, a, '\n' + m[1] + (m[3] ? +m[3] + 1 + m[4] + ' ' : m[2].replace(/\[[xX]\]/, '[ ]')));
+    e.preventDefault();
   });
   // Keep the toolbar above the iPhone keyboard.
   const vp = window.visualViewport;
-  if (vp) { const fit = () => { document.documentElement.style.setProperty('--h', vp.height + 'px'); $('#app').style.transform = vp.offsetTop ? 'translateY(' + vp.offsetTop + 'px)' : ''; }; vp.addEventListener('resize', fit); vp.addEventListener('scroll', fit); fit(); }
+  if (vp) { const fit = () => { document.documentElement.style.setProperty('--h', vp.height + 'px'); $('#app').style.transform = vp.offsetTop ? 'translateY(' + vp.offsetTop + 'px)' : ''; if (editing && document.activeElement === ta) ed.reveal(); }; vp.addEventListener('resize', fit); vp.addEventListener('scroll', fit); fit(); }
 
   if (!HIST.state) HIST.replaceState({ t: 'today' }, '');
   if (token) show(HIST.state); else askCode();
